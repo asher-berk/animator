@@ -149,8 +149,9 @@ fn unit_slice(text: String, start: Int, length: Int) -> String
 @external(javascript, "./data_ffi.mjs", "unitDrop")
 fn unit_drop(text: String, count: Int) -> String
 
-/// If the page was opened with ?reset=1, drop the saved library and remove
-/// that query from the address. Otherwise this does nothing.
+/// If the page was opened with ?reset=1, drop the saved library. The query
+/// stays in the address, so a refresh with it still there clears the library
+/// again. Otherwise this does nothing.
 @external(javascript, "./data_ffi.mjs", "consumeReset")
 pub fn consume_reset() -> Nil
 

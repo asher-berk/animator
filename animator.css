@@ -227,6 +227,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 }
 
 /* A parse or evaluation failure, over the top of the canvas. */
+.error-banner.is-hidden {
+  display: none;
+}
+
 .error-banner {
   position: absolute;
   top: 12px;
