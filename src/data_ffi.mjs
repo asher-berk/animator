@@ -36,24 +36,20 @@ export function unitDrop(text, count) {
   return text.slice(count);
 }
 
-// http://localhost:8000/?reset=1 forgets the saved library. The query is left
-// in place: history.replaceState counts as a navigation, and the animation
-// autograder's page.evaluate dies when the page navigates under it.
+// http://localhost:8000/?reset=1 forgets the saved library once, then drops
+// the query so a later refresh keeps whatever the user saves next.
 export function consumeReset() {
   const loc = globalThis.location;
   if (!loc || typeof loc.href !== "string") return;
-  let url;
-  try {
-    url = new URL(loc.href);
-  } catch {
-    return;
-  }
+  const url = new URL(loc.href);
   if (url.searchParams.get("reset") !== "1") return;
   try {
     globalThis.localStorage.removeItem("animator.library");
   } catch (error) {
     console.error(`Couldn't reset: ${error.message}`);
   }
+  url.searchParams.delete("reset");
+  globalThis.history.replaceState(null, "", url.pathname + url.search + url.hash);
 }
 
 // Ask the user to name a new drawing; "" (empty string) means they cancelled.

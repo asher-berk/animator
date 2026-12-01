@@ -30,7 +30,7 @@ import * as $shape from "./shape.mjs";
 const FILEPATH = "src/app.gleam";
 
 export class Model extends $CustomType {
-  constructor(source, code_open, error, shape_slider, speed, paused, drawings, selected, epoch, naming, draft_name) {
+  constructor(source, code_open, error, shape_slider, speed, paused, drawings, selected, epoch) {
     super();
     this.source = source;
     this.code_open = code_open;
@@ -41,11 +41,9 @@ export class Model extends $CustomType {
     this.drawings = drawings;
     this.selected = selected;
     this.epoch = epoch;
-    this.naming = naming;
-    this.draft_name = draft_name;
   }
 }
-export const Model$Model = (source, code_open, error, shape_slider, speed, paused, drawings, selected, epoch, naming, draft_name) =>
+export const Model$Model = (source, code_open, error, shape_slider, speed, paused, drawings, selected, epoch) =>
   new Model(source,
   code_open,
   error,
@@ -54,9 +52,7 @@ export const Model$Model = (source, code_open, error, shape_slider, speed, pause
   paused,
   drawings,
   selected,
-  epoch,
-  naming,
-  draft_name);
+  epoch);
 export const Model$isModel = (value) => value instanceof Model;
 export const Model$Model$source = (value) => value.source;
 export const Model$Model$0 = (value) => value.source;
@@ -76,10 +72,6 @@ export const Model$Model$selected = (value) => value.selected;
 export const Model$Model$7 = (value) => value.selected;
 export const Model$Model$epoch = (value) => value.epoch;
 export const Model$Model$8 = (value) => value.epoch;
-export const Model$Model$naming = (value) => value.naming;
-export const Model$Model$9 = (value) => value.naming;
-export const Model$Model$draft_name = (value) => value.draft_name;
-export const Model$Model$10 = (value) => value.draft_name;
 
 export class SetCode extends $CustomType {
   constructor($0) {
@@ -156,26 +148,6 @@ export const Msg$ToggleCode$const = new ToggleCode();
 export const Msg$ToggleCode = () => Msg$ToggleCode$const;
 export const Msg$isToggleCode = (value) => value instanceof ToggleCode;
 
-export class SetDraft extends $CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-export const Msg$SetDraft = ($0) => new SetDraft($0);
-export const Msg$isSetDraft = (value) => value instanceof SetDraft;
-export const Msg$SetDraft$0 = (value) => value[0];
-
-export class ConfirmDrawing extends $CustomType {}
-export const Msg$ConfirmDrawing$const = new ConfirmDrawing();
-export const Msg$ConfirmDrawing = () => Msg$ConfirmDrawing$const;
-export const Msg$isConfirmDrawing = (value) => value instanceof ConfirmDrawing;
-
-export class CancelDrawing extends $CustomType {}
-export const Msg$CancelDrawing$const = new CancelDrawing();
-export const Msg$CancelDrawing = () => Msg$CancelDrawing$const;
-export const Msg$isCancelDrawing = (value) => value instanceof CancelDrawing;
-
 const default_code = "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n";
 
 const new_drawing = "new-drawing";
@@ -218,19 +190,7 @@ export function init(_) {
   }
   let source = _block;
   return [
-    new Model(
-      source,
-      true,
-      "",
-      50,
-      1.0,
-      false,
-      drawings,
-      selected,
-      0,
-      false,
-      "",
-    ),
+    new Model(source, true, "", 50, 1.0, false, drawings, selected, 0),
     $effect.batch(
       listPrepend(
         $editor.mount(source, (var0) => { return new SetCode(var0); }),
@@ -263,7 +223,7 @@ function run_source(shape_slider, source) {
 function open_drawing(model, name, source, drawings) {
   return [
     new Model(
-      source,
+      model.source,
       model.code_open,
       model.error,
       model.shape_slider,
@@ -272,8 +232,6 @@ function open_drawing(model, name, source, drawings) {
       drawings,
       name,
       model.epoch,
-      false,
-      "",
     ),
     $effect.batch(
       listPrepend(
@@ -288,19 +246,6 @@ function open_drawing(model, name, source, drawings) {
           $List$Empty$const,
         ),
       ),
-    ),
-  ];
-}
-
-function ask_name(model) {
-  return [
-    model,
-    $effect.from(
-      (dispatch) => {
-        return dispatch(
-          new CreateDrawing($string.trim($data.prompt_drawing_name())),
-        );
-      },
     ),
   ];
 }
@@ -361,8 +306,6 @@ function show_drawing(model) {
         model.drawings,
         model.selected,
         model.epoch,
-        model.naming,
-        model.draft_name,
       ),
       $effect.from(
         (_) => {
@@ -388,8 +331,6 @@ function show_drawing(model) {
         model.drawings,
         model.selected,
         model.epoch,
-        model.naming,
-        model.draft_name,
       ),
       $effect.from((_) => { return $render.set_drawing($List$Empty$const); }),
     ];
@@ -419,248 +360,108 @@ function write_source(drawings, name, source) {
   }
 }
 
-export function update(loop$model, loop$msg) {
-  while (true) {
-    let model = loop$model;
-    let msg = loop$msg;
-    if (msg instanceof SetCode) {
-      let text = msg[0];
-      let drawings = write_source(model.drawings, model.selected, text);
-      let model$1 = new Model(
-        text,
-        model.code_open,
-        model.error,
-        model.shape_slider,
-        model.speed,
-        model.paused,
-        drawings,
-        model.selected,
-        model.epoch,
-        model.naming,
-        model.draft_name,
-      );
-      let $ = show_drawing(model$1);
-      let model$2 = $[0];
-      let draw = $[1];
-      return [
-        model$2,
-        $effect.batch(
+export function update(model, msg) {
+  if (msg instanceof SetCode) {
+    let text = msg[0];
+    let drawings = write_source(model.drawings, model.selected, text);
+    let model$1 = new Model(
+      text,
+      model.code_open,
+      model.error,
+      model.shape_slider,
+      model.speed,
+      model.paused,
+      drawings,
+      model.selected,
+      model.epoch,
+    );
+    let $ = show_drawing(model$1);
+    let model$2 = $[0];
+    let draw = $[1];
+    return [
+      model$2,
+      $effect.batch(
+        listPrepend(
+          draw,
           listPrepend(
-            draw,
-            listPrepend(
-              $effect.from(
-                (_) => { return $data.save(model$2.selected, model$2.drawings); },
-              ),
-              $List$Empty$const,
+            $effect.from(
+              (_) => { return $data.save(model$2.selected, model$2.drawings); },
             ),
+            $List$Empty$const,
           ),
         ),
-      ];
-    } else if (msg instanceof SetShape) {
-      let text = msg[0];
-      let $ = $int.parse(text);
-      if ($ instanceof Ok) {
-        let n = $[0];
-        return show_drawing(
-          new Model(
-            model.source,
-            model.code_open,
-            model.error,
-            clamp_int(n, 0, 100),
-            model.speed,
-            model.paused,
-            model.drawings,
-            model.selected,
-            model.epoch,
-            model.naming,
-            model.draft_name,
-          ),
-        );
-      } else {
-        return [model, $effect.none()];
-      }
-    } else if (msg instanceof SetSpeed) {
-      let text = msg[0];
-      let $ = parse_rate(text);
-      if ($ instanceof Ok) {
-        let speed = $[0];
-        let speed$1 = clamp_float(speed, -2.0, 3.0);
-        return [
-          new Model(
-            model.source,
-            model.code_open,
-            model.error,
-            model.shape_slider,
-            speed$1,
-            false,
-            model.drawings,
-            model.selected,
-            model.epoch,
-            model.naming,
-            model.draft_name,
-          ),
-          $effect.from((_) => { return $render.set_speed(speed$1); }),
-        ];
-      } else {
-        return [model, $effect.none()];
-      }
-    } else if (msg instanceof TogglePlay) {
-      let $ = model.paused;
-      if ($) {
-        let _block;
-        let $1 = nearly_zero(model.speed);
-        if ($1) {
-          _block = 1.0;
-        } else {
-          _block = model.speed;
-        }
-        let speed = _block;
-        return [
-          new Model(
-            model.source,
-            model.code_open,
-            model.error,
-            model.shape_slider,
-            speed,
-            false,
-            model.drawings,
-            model.selected,
-            model.epoch,
-            model.naming,
-            model.draft_name,
-          ),
-          $effect.from((_) => { return $render.set_speed(speed); }),
-        ];
-      } else {
-        return [
-          new Model(
-            model.source,
-            model.code_open,
-            model.error,
-            model.shape_slider,
-            model.speed,
-            true,
-            model.drawings,
-            model.selected,
-            model.epoch,
-            model.naming,
-            model.draft_name,
-          ),
-          $effect.from((_) => { return $render.set_speed(0.0); }),
-        ];
-      }
-    } else if (msg instanceof Restart) {
-      return [model, $effect.from((_) => { return $render.reset_clock(); })];
-    } else if (msg instanceof SelectDrawing) {
-      let name = msg[0];
-      let $ = name === model.selected;
-      if ($) {
-        return [model, $effect.none()];
-      } else {
-        let $1 = (name === new_drawing) || (name === "New drawing");
-        if ($1) {
-          return ask_name(model);
-        } else {
-          let $2 = $list.key_find(model.drawings, name);
-          if ($2 instanceof Ok) {
-            let source = $2[0];
-            return open_drawing(model, name, source, model.drawings);
-          } else {
-            return [model, $effect.none()];
-          }
-        }
-      }
-    } else if (msg instanceof NewDrawing) {
-      return ask_name(model);
-    } else if (msg instanceof CreateDrawing) {
-      let $ = msg[0];
-      if ($ === "") {
-        return [
-          new Model(
-            model.source,
-            model.code_open,
-            model.error,
-            model.shape_slider,
-            model.speed,
-            model.paused,
-            model.drawings,
-            model.selected,
-            model.epoch + 1,
-            model.naming,
-            model.draft_name,
-          ),
-          $effect.none(),
-        ];
-      } else {
-        let name = $;
-        let $1 = $list.key_find(model.drawings, name);
-        if ($1 instanceof Ok) {
-          let source = $1[0];
-          return open_drawing(model, name, source, model.drawings);
-        } else {
-          let drawings = $list.append(
-            model.drawings,
-            listPrepend([name, default_code], $List$Empty$const),
-          );
-          return open_drawing(model, name, default_code, drawings);
-        }
-      }
-    } else if (msg instanceof DeleteDrawing) {
-      let $ = model.drawings;
-      if ($ instanceof $Empty) {
-        let drawings = $list.filter(
-          model.drawings,
-          (drawing) => { return drawing[0] !== model.selected; },
-        );
-        let _block;
-        if (drawings instanceof $Empty) {
-          _block = ["untitled", default_code];
-        } else {
-          let first = drawings.head;
-          _block = first;
-        }
-        let $1 = _block;
-        let name = $1[0];
-        let source = $1[1];
-        return open_drawing(model, name, source, drawings);
-      } else if ($.tail instanceof $Empty) {
-        return [model, $effect.none()];
-      } else {
-        let drawings = $list.filter(
-          model.drawings,
-          (drawing) => { return drawing[0] !== model.selected; },
-        );
-        let _block;
-        if (drawings instanceof $Empty) {
-          _block = ["untitled", default_code];
-        } else {
-          let first = drawings.head;
-          _block = first;
-        }
-        let $1 = _block;
-        let name = $1[0];
-        let source = $1[1];
-        return open_drawing(model, name, source, drawings);
-      }
-    } else if (msg instanceof ToggleCode) {
-      return [
+      ),
+    ];
+  } else if (msg instanceof SetShape) {
+    let text = msg[0];
+    let $ = $int.parse(text);
+    if ($ instanceof Ok) {
+      let n = $[0];
+      return show_drawing(
         new Model(
           model.source,
-          !model.code_open,
+          model.code_open,
           model.error,
-          model.shape_slider,
+          clamp_int(n, 0, 100),
           model.speed,
           model.paused,
           model.drawings,
           model.selected,
           model.epoch,
-          model.naming,
-          model.draft_name,
         ),
-        $effect.none(),
+      );
+    } else {
+      return [model, $effect.none()];
+    }
+  } else if (msg instanceof SetSpeed) {
+    let text = msg[0];
+    let $ = parse_rate(text);
+    if ($ instanceof Ok) {
+      let speed = $[0];
+      let speed$1 = clamp_float(speed, -2.0, 3.0);
+      return [
+        new Model(
+          model.source,
+          model.code_open,
+          model.error,
+          model.shape_slider,
+          speed$1,
+          false,
+          model.drawings,
+          model.selected,
+          model.epoch,
+        ),
+        $effect.from((_) => { return $render.set_speed(speed$1); }),
       ];
-    } else if (msg instanceof SetDraft) {
-      let text = msg[0];
+    } else {
+      return [model, $effect.none()];
+    }
+  } else if (msg instanceof TogglePlay) {
+    let $ = model.paused;
+    if ($) {
+      let _block;
+      let $1 = nearly_zero(model.speed);
+      if ($1) {
+        _block = 1.0;
+      } else {
+        _block = model.speed;
+      }
+      let speed = _block;
+      return [
+        new Model(
+          model.source,
+          model.code_open,
+          model.error,
+          model.shape_slider,
+          speed,
+          false,
+          model.drawings,
+          model.selected,
+          model.epoch,
+        ),
+        $effect.from((_) => { return $render.set_speed(speed); }),
+      ];
+    } else {
       return [
         new Model(
           model.source,
@@ -668,31 +469,53 @@ export function update(loop$model, loop$msg) {
           model.error,
           model.shape_slider,
           model.speed,
-          model.paused,
+          true,
           model.drawings,
           model.selected,
           model.epoch,
-          model.naming,
-          text,
         ),
-        $effect.none(),
+        $effect.from((_) => { return $render.set_speed(0.0); }),
       ];
-    } else if (msg instanceof ConfirmDrawing) {
-      loop$model = new Model(
-        model.source,
-        model.code_open,
-        model.error,
-        model.shape_slider,
-        model.speed,
-        model.paused,
-        model.drawings,
-        model.selected,
-        model.epoch,
-        false,
-        "",
-      );
-      loop$msg = new CreateDrawing($string.trim(model.draft_name));
+    }
+  } else if (msg instanceof Restart) {
+    return [model, $effect.from((_) => { return $render.reset_clock(); })];
+  } else if (msg instanceof SelectDrawing) {
+    let name = msg[0];
+    let $ = (name === new_drawing) || (name === "New drawing");
+    if ($) {
+      return [
+        model,
+        $effect.from(
+          (dispatch) => {
+            return dispatch(
+              new CreateDrawing($string.trim($data.prompt_drawing_name())),
+            );
+          },
+        ),
+      ];
     } else {
+      let $1 = $list.key_find(model.drawings, name);
+      if ($1 instanceof Ok) {
+        let source = $1[0];
+        return open_drawing(model, name, source, model.drawings);
+      } else {
+        return [model, $effect.none()];
+      }
+    }
+  } else if (msg instanceof NewDrawing) {
+    return [
+      model,
+      $effect.from(
+        (dispatch) => {
+          return dispatch(
+            new CreateDrawing($string.trim($data.prompt_drawing_name())),
+          );
+        },
+      ),
+    ];
+  } else if (msg instanceof CreateDrawing) {
+    let $ = msg[0];
+    if ($ === "") {
       return [
         new Model(
           model.source,
@@ -704,12 +527,75 @@ export function update(loop$model, loop$msg) {
           model.drawings,
           model.selected,
           model.epoch + 1,
-          false,
-          "",
         ),
         $effect.none(),
       ];
+    } else {
+      let name = $;
+      let $1 = $list.key_find(model.drawings, name);
+      if ($1 instanceof Ok) {
+        let source = $1[0];
+        return open_drawing(model, name, source, model.drawings);
+      } else {
+        let drawings = $list.append(
+          model.drawings,
+          listPrepend([name, default_code], $List$Empty$const),
+        );
+        return open_drawing(model, name, default_code, drawings);
+      }
     }
+  } else if (msg instanceof DeleteDrawing) {
+    let $ = model.drawings;
+    if ($ instanceof $Empty) {
+      let drawings = $list.filter(
+        model.drawings,
+        (drawing) => { return drawing[0] !== model.selected; },
+      );
+      let _block;
+      if (drawings instanceof $Empty) {
+        _block = ["untitled", default_code];
+      } else {
+        let first = drawings.head;
+        _block = first;
+      }
+      let $1 = _block;
+      let name = $1[0];
+      let source = $1[1];
+      return open_drawing(model, name, source, drawings);
+    } else if ($.tail instanceof $Empty) {
+      return [model, $effect.none()];
+    } else {
+      let drawings = $list.filter(
+        model.drawings,
+        (drawing) => { return drawing[0] !== model.selected; },
+      );
+      let _block;
+      if (drawings instanceof $Empty) {
+        _block = ["untitled", default_code];
+      } else {
+        let first = drawings.head;
+        _block = first;
+      }
+      let $1 = _block;
+      let name = $1[0];
+      let source = $1[1];
+      return open_drawing(model, name, source, drawings);
+    }
+  } else {
+    return [
+      new Model(
+        model.source,
+        !model.code_open,
+        model.error,
+        model.shape_slider,
+        model.speed,
+        model.paused,
+        model.drawings,
+        model.selected,
+        model.epoch,
+      ),
+      $effect.none(),
+    ];
   }
 }
 
@@ -729,140 +615,64 @@ function play_title(paused) {
   }
 }
 
-function view_name(model) {
-  let $ = model.naming;
-  if ($) {
-    return $html.span(
-      listPrepend($attr.class$("name-row"), $List$Empty$const),
-      listPrepend(
-        $html.input(
+function view_controls(model) {
+  return $html.div(
+    listPrepend($attr.class$("controls"), $List$Empty$const),
+    listPrepend(
+      $html.select(
+        listPrepend(
+          $attr.class$("drawing-select"),
           listPrepend(
-            $attr.type_("text"),
+            $attr.attribute("data-test-id", "drawing-select"),
             listPrepend(
-              $attr.class$("drawing-name"),
+              $attr.attribute("title", "Saved drawings"),
               listPrepend(
-                $attr.placeholder("Name for the new drawing"),
+                $attr.value(model.selected),
                 listPrepend(
-                  $attr.value(model.draft_name),
-                  listPrepend(
-                    $attr.attribute("aria-label", "Name for the new drawing"),
-                    listPrepend(
-                      $event.on_input((var0) => { return new SetDraft(var0); }),
-                      $List$Empty$const,
-                    ),
+                  $event.on_change(
+                    (var0) => { return new SelectDrawing(var0); },
                   ),
+                  $List$Empty$const,
                 ),
               ),
             ),
           ),
         ),
-        listPrepend(
-          $html.button(
-            listPrepend(
-              $attr.type_("button"),
-              listPrepend(
-                $attr.class$("icon-btn"),
+        $list.append(
+          $list.map(
+            model.drawings,
+            (drawing) => {
+              let name = drawing[0];
+              return $html.option(
                 listPrepend(
-                  $attr.attribute("title", "Create drawing"),
+                  $attr.value(name),
                   listPrepend(
-                    $event.on_click(Msg$ConfirmDrawing$const),
+                    $attr.selected(name === model.selected),
                     $List$Empty$const,
                   ),
                 ),
-              ),
-            ),
-            listPrepend($html.text("Add"), $List$Empty$const),
+                name,
+              );
+            },
           ),
           listPrepend(
-            $html.button(
-              listPrepend(
-                $attr.type_("button"),
-                listPrepend(
-                  $attr.class$("icon-btn"),
-                  listPrepend(
-                    $attr.attribute("title", "Cancel"),
-                    listPrepend(
-                      $event.on_click(Msg$CancelDrawing$const),
-                      $List$Empty$const,
-                    ),
-                  ),
-                ),
-              ),
-              listPrepend($html.text("Cancel"), $List$Empty$const),
+            $html.option(
+              listPrepend($attr.value(new_drawing), $List$Empty$const),
+              "New drawing",
             ),
             $List$Empty$const,
           ),
         ),
       ),
-    );
-  } else {
-    return $element.none();
-  }
-}
-
-function view_drawing_menu(drawings, selected) {
-  return $html.select(
-    listPrepend(
-      $attr.class$("drawing-select"),
-      listPrepend(
-        $attr.attribute("data-test-id", "drawing-select"),
-        listPrepend(
-          $attr.attribute("title", "Saved drawings"),
-          listPrepend(
-            $attr.value(selected),
-            listPrepend(
-              $event.on_change((var0) => { return new SelectDrawing(var0); }),
-              $List$Empty$const,
-            ),
-          ),
-        ),
-      ),
-    ),
-    $list.append(
-      $list.map(
-        drawings,
-        (drawing) => {
-          let name = drawing[0];
-          return $html.option(
-            listPrepend(
-              $attr.value(name),
-              listPrepend($attr.selected(name === selected), $List$Empty$const),
-            ),
-            name,
-          );
-        },
-      ),
-      listPrepend(
-        $html.option(
-          listPrepend($attr.value(new_drawing), $List$Empty$const),
-          "New drawing",
-        ),
-        $List$Empty$const,
-      ),
-    ),
-  );
-}
-
-function view_controls(model) {
-  return $html.div(
-    listPrepend($attr.class$("controls"), $List$Empty$const),
-    listPrepend(
-      $element.memo(
-        listPrepend($element.ref(model.selected), $List$Empty$const),
-        () => { return view_drawing_menu(model.drawings, model.selected); },
-      ),
       listPrepend(
         $html.button(
           listPrepend(
-            $attr.type_("button"),
+            $attr.class$("icon-btn"),
             listPrepend(
-              $attr.class$("icon-btn"),
+              $attr.attribute("title", "New drawing"),
               listPrepend(
-                $attr.attribute("title", "New drawing"),
-                listPrepend(
-                  $event.on_click(Msg$NewDrawing$const),
-                  $List$Empty$const,
-                ),
+                $event.on_click(Msg$NewDrawing$const),
+                $List$Empty$const,
               ),
             ),
           ),
@@ -871,22 +681,59 @@ function view_controls(model) {
         listPrepend(
           $html.button(
             listPrepend(
-              $attr.type_("button"),
+              $attr.class$("icon-btn"),
               listPrepend(
-                $attr.class$("icon-btn"),
+                $attr.attribute("title", "Delete drawing"),
                 listPrepend(
-                  $attr.attribute("title", "Delete drawing"),
-                  listPrepend(
-                    $event.on_click(Msg$DeleteDrawing$const),
-                    $List$Empty$const,
-                  ),
+                  $event.on_click(Msg$DeleteDrawing$const),
+                  $List$Empty$const,
                 ),
               ),
             ),
             listPrepend($html.text("✕"), $List$Empty$const),
           ),
           listPrepend(
-            view_name(model),
+            $html.label(
+              listPrepend($attr.class$("control"), $List$Empty$const),
+              listPrepend(
+                $html.span(
+                  $List$Empty$const,
+                  listPrepend(
+                    $html.text("shape " + $int.to_string(model.shape_slider)),
+                    $List$Empty$const,
+                  ),
+                ),
+                listPrepend(
+                  $html.input(
+                    listPrepend(
+                      $attr.type_("range"),
+                      listPrepend(
+                        $attr.min("0"),
+                        listPrepend(
+                          $attr.max("100"),
+                          listPrepend(
+                            $attr.step("1"),
+                            listPrepend(
+                              $attr.value($int.to_string(model.shape_slider)),
+                              listPrepend(
+                                $attr.attribute("data-test-id", "shape-slider"),
+                                listPrepend(
+                                  $event.on_input(
+                                    (var0) => { return new SetShape(var0); },
+                                  ),
+                                  $List$Empty$const,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  $List$Empty$const,
+                ),
+              ),
+            ),
             listPrepend(
               $html.label(
                 listPrepend($attr.class$("control"), $List$Empty$const),
@@ -894,7 +741,7 @@ function view_controls(model) {
                   $html.span(
                     $List$Empty$const,
                     listPrepend(
-                      $html.text("shape " + $int.to_string(model.shape_slider)),
+                      $html.text("speed " + $float.to_string(model.speed)),
                       $List$Empty$const,
                     ),
                   ),
@@ -903,21 +750,21 @@ function view_controls(model) {
                       listPrepend(
                         $attr.type_("range"),
                         listPrepend(
-                          $attr.min("0"),
+                          $attr.min("-2"),
                           listPrepend(
-                            $attr.max("100"),
+                            $attr.max("3"),
                             listPrepend(
-                              $attr.step("1"),
+                              $attr.step("0.1"),
                               listPrepend(
-                                $attr.value($int.to_string(model.shape_slider)),
+                                $attr.value($float.to_string(model.speed)),
                                 listPrepend(
                                   $attr.attribute(
                                     "data-test-id",
-                                    "shape-slider",
+                                    "speed-slider",
                                   ),
                                   listPrepend(
                                     $event.on_input(
-                                      (var0) => { return new SetShape(var0); },
+                                      (var0) => { return new SetSpeed(var0); },
                                     ),
                                     $List$Empty$const,
                                   ),
@@ -933,89 +780,37 @@ function view_controls(model) {
                 ),
               ),
               listPrepend(
-                $html.label(
-                  listPrepend($attr.class$("control"), $List$Empty$const),
+                $html.button(
                   listPrepend(
-                    $html.span(
-                      $List$Empty$const,
+                    $attr.class$("icon-btn"),
+                    listPrepend(
+                      $attr.attribute("title", play_title(model.paused)),
                       listPrepend(
-                        $html.text("speed " + $float.to_string(model.speed)),
+                        $event.on_click(Msg$TogglePlay$const),
                         $List$Empty$const,
                       ),
                     ),
-                    listPrepend(
-                      $html.input(
-                        listPrepend(
-                          $attr.type_("range"),
-                          listPrepend(
-                            $attr.min("-2"),
-                            listPrepend(
-                              $attr.max("3"),
-                              listPrepend(
-                                $attr.step("0.1"),
-                                listPrepend(
-                                  $attr.value($float.to_string(model.speed)),
-                                  listPrepend(
-                                    $attr.attribute(
-                                      "data-test-id",
-                                      "speed-slider",
-                                    ),
-                                    listPrepend(
-                                      $event.on_input(
-                                        (var0) => { return new SetSpeed(var0); },
-                                      ),
-                                      $List$Empty$const,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      $List$Empty$const,
-                    ),
+                  ),
+                  listPrepend(
+                    $html.text(play_label(model.paused)),
+                    $List$Empty$const,
                   ),
                 ),
                 listPrepend(
                   $html.button(
                     listPrepend(
-                      $attr.type_("button"),
+                      $attr.class$("icon-btn"),
                       listPrepend(
-                        $attr.class$("icon-btn"),
+                        $attr.attribute("title", "Restart"),
                         listPrepend(
-                          $attr.attribute("title", play_title(model.paused)),
-                          listPrepend(
-                            $event.on_click(Msg$TogglePlay$const),
-                            $List$Empty$const,
-                          ),
+                          $event.on_click(Msg$Restart$const),
+                          $List$Empty$const,
                         ),
                       ),
                     ),
-                    listPrepend(
-                      $html.text(play_label(model.paused)),
-                      $List$Empty$const,
-                    ),
+                    listPrepend($html.text("↺"), $List$Empty$const),
                   ),
-                  listPrepend(
-                    $html.button(
-                      listPrepend(
-                        $attr.type_("button"),
-                        listPrepend(
-                          $attr.class$("icon-btn"),
-                          listPrepend(
-                            $attr.attribute("title", "Restart"),
-                            listPrepend(
-                              $event.on_click(Msg$Restart$const),
-                              $List$Empty$const,
-                            ),
-                          ),
-                        ),
-                      ),
-                      listPrepend($html.text("↺"), $List$Empty$const),
-                    ),
-                    $List$Empty$const,
-                  ),
+                  $List$Empty$const,
                 ),
               ),
             ),
@@ -1027,18 +822,16 @@ function view_controls(model) {
 }
 
 function view_error(model) {
-  let _block;
   let $ = model.error;
   if ($ === "") {
-    _block = "output error-banner is-hidden";
+    return $element.none();
   } else {
-    _block = "output error-banner";
+    let msg = $;
+    return $html.pre(
+      listPrepend($attr.class$("output error-banner"), $List$Empty$const),
+      listPrepend($html.text(msg), $List$Empty$const),
+    );
   }
-  let class$ = _block;
-  return $html.pre(
-    listPrepend($attr.class$(class$), $List$Empty$const),
-    listPrepend($html.text(model.error), $List$Empty$const),
-  );
 }
 
 function view_reveal_code(model) {
@@ -1048,16 +841,10 @@ function view_reveal_code(model) {
   } else {
     return $html.button(
       listPrepend(
-        $attr.type_("button"),
+        $attr.class$("icon-btn reveal-code"),
         listPrepend(
-          $attr.class$("icon-btn reveal-code"),
-          listPrepend(
-            $attr.attribute("title", "Show code"),
-            listPrepend(
-              $event.on_click(Msg$ToggleCode$const),
-              $List$Empty$const,
-            ),
-          ),
+          $attr.attribute("title", "Show code"),
+          listPrepend($event.on_click(Msg$ToggleCode$const), $List$Empty$const),
         ),
       ),
       listPrepend($html.text("⟩"), $List$Empty$const),
@@ -1103,13 +890,7 @@ export function view(model) {
     listPrepend(
       $html.div(
         listPrepend($attr.class$("code-col"), $List$Empty$const),
-        listPrepend(
-          $element.memo(
-            listPrepend($element.ref(model.code_open), $List$Empty$const),
-            () => { return $editor.view_panel(Msg$ToggleCode$const); },
-          ),
-          $List$Empty$const,
-        ),
+        listPrepend($editor.view_panel(Msg$ToggleCode$const), $List$Empty$const),
       ),
       listPrepend(view_anim(model), $List$Empty$const),
     ),
@@ -1124,15 +905,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      560,
+      475,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 16198,
-        end: 16247,
-        pattern_start: 16209,
-        pattern_end: 16214
+        start: 13841,
+        end: 13890,
+        pattern_start: 13852,
+        pattern_end: 13857
       }
     )
   }

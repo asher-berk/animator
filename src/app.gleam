@@ -59,9 +59,6 @@ pub type Model {
     selected: String,
     // Bumped so the drawing menu redraws after a cancelled "New drawing".
     epoch: Int,
-    // Unused: new drawings are named with data.prompt_drawing_name.
-    naming: Bool,
-    draft_name: String,
   )
 }
 
@@ -76,9 +73,6 @@ pub type Msg {
   CreateDrawing(String)
   DeleteDrawing
   ToggleCode
-  SetDraft(String)
-  ConfirmDrawing
-  CancelDrawing
 }
 
 // ── Init ───────────────────────────────────────────────────────────────────────
@@ -101,8 +95,6 @@ pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
       drawings: drawings,
       selected: selected,
       epoch: 0,
-      naming: False,
-      draft_name: "",
     ),
     // Mounting the editor does not run the drawing; SetCode does.
     effect.batch([
@@ -187,32 +179,25 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     Restart -> #(model, effect.from(fn(_) { render.reset_clock() }))
 
     SelectDrawing(name) ->
-      case name == model.selected {
-        True -> #(model, effect.none())
+      case name == new_drawing || name == "New drawing" {
+        True -> #(
+          model,
+          effect.from(fn(dispatch) {
+            dispatch(CreateDrawing(string.trim(data.prompt_drawing_name())))
+          }),
+        )
         False ->
-          case name == new_drawing || name == "New drawing" {
-            True -> ask_name(model)
-            False ->
-              case list.key_find(model.drawings, name) {
-                Error(_) -> #(model, effect.none())
-                Ok(source) -> open_drawing(model, name, source, model.drawings)
-              }
+          case list.key_find(model.drawings, name) {
+            Error(_) -> #(model, effect.none())
+            Ok(source) -> open_drawing(model, name, source, model.drawings)
           }
       }
 
-    NewDrawing -> ask_name(model)
-
-    SetDraft(text) -> #(Model(..model, draft_name: text), effect.none())
-
-    ConfirmDrawing ->
-      update(
-        Model(..model, naming: False, draft_name: ""),
-        CreateDrawing(string.trim(model.draft_name)),
-      )
-
-    CancelDrawing -> #(
-      Model(..model, naming: False, draft_name: "", epoch: model.epoch + 1),
-      effect.none(),
+    NewDrawing -> #(
+      model,
+      effect.from(fn(dispatch) {
+        dispatch(CreateDrawing(string.trim(data.prompt_drawing_name())))
+      }),
     )
 
     CreateDrawing("") -> #(
@@ -269,17 +254,6 @@ fn parse_rate(text: String) -> Result(Float, Nil) {
   }
 }
 
-// Ask for the new drawing's name with the browser's prompt. An empty answer
-// (cancelled or blank) creates nothing.
-fn ask_name(model: Model) -> #(Model, Effect(Msg)) {
-  #(
-    model,
-    effect.from(fn(dispatch) {
-      dispatch(CreateDrawing(string.trim(data.prompt_drawing_name())))
-    }),
-  )
-}
-
 // Switch the editor to source and play that drawing from the start.
 // The editor mount alone does not change what is on the canvas.
 fn open_drawing(
@@ -289,14 +263,7 @@ fn open_drawing(
   drawings: List(#(String, String)),
 ) -> #(Model, Effect(Msg)) {
   #(
-    Model(
-      ..model,
-      source: source,
-      selected: name,
-      drawings: drawings,
-      naming: False,
-      draft_name: "",
-    ),
+    Model(..model, selected: name, drawings: drawings),
     effect.batch([
       editor.mount(source, SetCode),
       effect.from(fn(dispatch) {
@@ -361,13 +328,11 @@ pub fn view(model: Model) -> Element(Msg) {
     True -> "app"
     False -> "app code-hidden"
   }
-  // The code column still exists even when hidden (CSS collapses it). The
-  // editor node is built once: a code edit must not replace it.
+  // The code column still exists even when hidden (CSS collapses it) so the
+  // mounted CodeMirror editor keeps its state across show/hide.
   html.div([attr.class(app_class)], [
     html.div([attr.class("code-col")], [
-      element.memo([element.ref(model.code_open)], fn() {
-        editor.view_panel(ToggleCode)
-      }),
+      editor.view_panel(ToggleCode),
     ]),
     view_anim(model),
   ])
@@ -385,45 +350,35 @@ fn view_anim(model: Model) -> Element(Msg) {
 }
 
 fn view_error(model: Model) -> Element(Msg) {
-  let class = case model.error {
-    "" -> "output error-banner is-hidden"
-    _ -> "output error-banner"
+  case model.error {
+    "" -> element.none()
+    msg -> html.pre([attr.class("output error-banner")], [html.text(msg)])
   }
-  html.pre([attr.class(class)], [html.text(model.error)])
-}
-
-fn view_drawing_menu(
-  drawings: List(#(String, String)),
-  selected: String,
-) -> Element(Msg) {
-  html.select(
-    [
-      attr.class("drawing-select"),
-      attr.attribute("data-test-id", "drawing-select"),
-      attr.attribute("title", "Saved drawings"),
-      attr.value(selected),
-      event.on_change(SelectDrawing),
-    ],
-    list.append(
-      list.map(drawings, fn(drawing) {
-        let #(name, _) = drawing
-        html.option([attr.value(name), attr.selected(name == selected)], name)
-      }),
-      [html.option([attr.value(new_drawing)], "New drawing")],
-    ),
-  )
 }
 
 fn view_controls(model: Model) -> Element(Msg) {
   html.div([attr.class("controls")], [
-    // Rebuilding this menu on every keystroke can emit a change event and
-    // switch drawings while a code edit is still being applied.
-    element.memo([element.ref(model.selected)], fn() {
-      view_drawing_menu(model.drawings, model.selected)
-    }),
+    html.select(
+      [
+        attr.class("drawing-select"),
+        attr.attribute("data-test-id", "drawing-select"),
+        attr.attribute("title", "Saved drawings"),
+        attr.value(model.selected),
+        event.on_change(SelectDrawing),
+      ],
+      list.append(
+        list.map(model.drawings, fn(drawing) {
+          let #(name, _) = drawing
+          html.option(
+            [attr.value(name), attr.selected(name == model.selected)],
+            name,
+          )
+        }),
+        [html.option([attr.value(new_drawing)], "New drawing")],
+      ),
+    ),
     html.button(
       [
-        attr.type_("button"),
         attr.class("icon-btn"),
         attr.attribute("title", "New drawing"),
         event.on_click(NewDrawing),
@@ -432,14 +387,12 @@ fn view_controls(model: Model) -> Element(Msg) {
     ),
     html.button(
       [
-        attr.type_("button"),
         attr.class("icon-btn"),
         attr.attribute("title", "Delete drawing"),
         event.on_click(DeleteDrawing),
       ],
       [html.text("✕")],
     ),
-    view_name(model),
     html.label([attr.class("control")], [
       html.span([], [html.text("shape " <> int.to_string(model.shape_slider))]),
       html.input([
@@ -466,7 +419,6 @@ fn view_controls(model: Model) -> Element(Msg) {
     ]),
     html.button(
       [
-        attr.type_("button"),
         attr.class("icon-btn"),
         attr.attribute("title", play_title(model.paused)),
         event.on_click(TogglePlay),
@@ -475,7 +427,6 @@ fn view_controls(model: Model) -> Element(Msg) {
     ),
     html.button(
       [
-        attr.type_("button"),
         attr.class("icon-btn"),
         attr.attribute("title", "Restart"),
         event.on_click(Restart),
@@ -483,41 +434,6 @@ fn view_controls(model: Model) -> Element(Msg) {
       [html.text("↺")],
     ),
   ])
-}
-
-fn view_name(model: Model) -> Element(Msg) {
-  case model.naming {
-    False -> element.none()
-    True ->
-      html.span([attr.class("name-row")], [
-        html.input([
-          attr.type_("text"),
-          attr.class("drawing-name"),
-          attr.placeholder("Name for the new drawing"),
-          attr.value(model.draft_name),
-          attr.attribute("aria-label", "Name for the new drawing"),
-          event.on_input(SetDraft),
-        ]),
-        html.button(
-          [
-            attr.type_("button"),
-            attr.class("icon-btn"),
-            attr.attribute("title", "Create drawing"),
-            event.on_click(ConfirmDrawing),
-          ],
-          [html.text("Add")],
-        ),
-        html.button(
-          [
-            attr.type_("button"),
-            attr.class("icon-btn"),
-            attr.attribute("title", "Cancel"),
-            event.on_click(CancelDrawing),
-          ],
-          [html.text("Cancel")],
-        ),
-      ])
-  }
 }
 
 fn play_label(paused: Bool) -> String {
@@ -543,7 +459,6 @@ fn view_reveal_code(model: Model) -> Element(Msg) {
     False ->
       html.button(
         [
-          attr.type_("button"),
           attr.class("icon-btn reveal-code"),
           attr.attribute("title", "Show code"),
           event.on_click(ToggleCode),

@@ -3,62 +3,6 @@
 
 pub const all = [
   #(
-    "prism",
-    "// Prism: colored curves, disks, and a polygon halo.
-// Drag the shape slider to change the petal count and spin the hues.
-fn draw(shape_slider: Int) -> List(Path) {
-  let petals = 5 + shape_slider / 20
-  list.flatten([
-    halo(shape_slider),
-    orbits(1, 3 + shape_slider / 30, shape_slider),
-    bloom(0, petals, shape_slider * 4),
-    [Path(Disk(Point(0, 0), 22, gold), 0, 12, 2)],
-  ])
-}
-
-fn halo(slider: Int) -> List(Path) {
-  let sides = 5 + slider / 16
-  let tilt = slider * 2
-  [
-    Path(Polygon(regular(sides, 320, tilt), spin(blue, slider * 3)), 0, 28, 2),
-    Path(Fill(regular(sides, 78, 0 - tilt), shift(indigo, 30)), 6, 18, 1),
-  ]
-}
-
-fn orbits(i: Int, n: Int, slider: Int) -> List(Path) {
-  case i > n {
-    True -> []
-    False -> {
-      let radius = 90 + i * 32
-      let angle = slider * 3 + i * 70
-      [
-        Path(Circle(Point(0, 0), radius, shift(spin(teal, i * 36), 10)), i * 3, i * 3 + 16, 2),
-        Path(Disk(polar(0, 0, radius, angle), 7 + i * 2, spin(pink, angle)), i * 3 + 4, i * 3 + 12, 2),
-        ..orbits(i + 1, n, slider)
-      ]
-    }
-  }
-}
-
-fn bloom(i: Int, n: Int, hue: Int) -> List(Path) {
-  case i == n {
-    True -> []
-    False -> {
-      let turn = 360 * i / n + hue
-      let tip = polar(0, 0, 230, turn)
-      let left = polar(0, 0, 130, turn - 36)
-      let right = polar(0, 0, 130, turn + 36)
-      [
-        Path(Cubic(Point(0, 0), left, right, tip, spin(violet, turn)), i * 2, i * 2 + 12, 3),
-        Path(Cubic(tip, polar(0, 0, 90, turn + 18), polar(0, 0, 90, turn - 18), Point(0, 0), spin(gold, turn)), i * 2 + 3, i * 2 + 14, 2),
-        ..bloom(i + 1, n, hue)
-      ]
-    }
-  }
-}
-",
-  ),
-  #(
     "fan",
     "fn draw(shape_slider: Int) -> List(Path) {
   fan(30, Point(-200, -200))
@@ -143,6 +87,62 @@ fn branch(p: Point, d: Point, level: Int, depth: Int) -> List(Path) {
           branch(q, left, level + 1, depth),
           branch(q, right, level + 1, depth),
         )
+      ]
+    }
+  }
+}
+",
+  ),
+  #(
+    "prism",
+    "// Prism: colored curves, disks, and a polygon halo.
+// Drag the shape slider to change the petal count and spin the hues.
+fn draw(shape_slider: Int) -> List(Path) {
+  let petals = 5 + shape_slider / 20
+  list.flatten([
+    halo(shape_slider),
+    orbits(1, 3 + shape_slider / 30, shape_slider),
+    bloom(0, petals, shape_slider * 4),
+    [Path(Disk(Point(0, 0), 22, gold), 0, 12, 2)],
+  ])
+}
+
+fn halo(slider: Int) -> List(Path) {
+  let sides = 5 + slider / 16
+  let tilt = slider * 2
+  [
+    Path(Polygon(regular(sides, 320, tilt), spin(blue, slider * 3)), 0, 28, 2),
+    Path(Fill(regular(sides, 78, 0 - tilt), shift(indigo, 30)), 6, 18, 1),
+  ]
+}
+
+fn orbits(i: Int, n: Int, slider: Int) -> List(Path) {
+  case i > n {
+    True -> []
+    False -> {
+      let radius = 90 + i * 32
+      let angle = slider * 3 + i * 70
+      [
+        Path(Circle(Point(0, 0), radius, shift(spin(teal, i * 36), 10)), i * 3, i * 3 + 16, 2),
+        Path(Disk(polar(0, 0, radius, angle), 7 + i * 2, spin(pink, angle)), i * 3 + 4, i * 3 + 12, 2),
+        ..orbits(i + 1, n, slider)
+      ]
+    }
+  }
+}
+
+fn bloom(i: Int, n: Int, hue: Int) -> List(Path) {
+  case i == n {
+    True -> []
+    False -> {
+      let turn = 360 * i / n + hue
+      let tip = polar(0, 0, 230, turn)
+      let left = polar(0, 0, 130, turn - 36)
+      let right = polar(0, 0, 130, turn + 36)
+      [
+        Path(Cubic(Point(0, 0), left, right, tip, spin(violet, turn)), i * 2, i * 2 + 12, 3),
+        Path(Cubic(tip, polar(0, 0, 90, turn + 18), polar(0, 0, 90, turn - 18), Point(0, 0), spin(gold, turn)), i * 2 + 3, i * 2 + 14, 2),
+        ..bloom(i + 1, n, hue)
       ]
     }
   }

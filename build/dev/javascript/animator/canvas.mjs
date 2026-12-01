@@ -21,6 +21,8 @@ let running = false;
 let framesWithoutCanvas = 0;
 
 const TENTHS_PER_SECOND = 10;
+// Matches render.fill_prefix.
+const FILL_PREFIX = "fill:";
 // How many frames (about 10 seconds' worth) to wait for the canvas to appear
 // before reporting that it hasn't.
 const MAX_FRAMES_WITHOUT_CANVAS = 600;
@@ -33,10 +35,13 @@ export function setDrawing(pathList) {
   for (const p of pathList) {
     const flat = [];
     for (const q of p.points) flat.push(q.x, q.y);
+    // render.gleam marks a filled shape with FILL_PREFIX in front of its color.
+    const filled = typeof p.color === "string" && p.color.startsWith(FILL_PREFIX);
     paths.push({
       pts: new Float64Array(flat),
       thickness: p.thickness,
-      color: p.color,
+      color: filled ? p.color.slice(FILL_PREFIX.length) : p.color,
+      filled,
       start: p.start,
       end: p.end,
     });

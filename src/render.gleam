@@ -7,9 +7,11 @@ import shape.{
 }
 
 /// One path as canvas.mjs setDrawing consumes it (field by field): the
-/// polyline, stroke colour/width, whether the revealed portion is also filled,
-/// and the start and end times (in tenths of a second) between which the reveal
-/// runs — so the renderer's clock needs no shape knowledge.
+/// polyline, stroke colour/width, and the start and end times (in tenths of a
+/// second) between which the reveal runs — so the renderer's clock needs no shape
+/// knowledge. These are the starter's fields, unchanged: a filled shape (Disk,
+/// Block, Fill) is marked by fill_prefix at the front of its color instead of an
+/// extra field, so a plain Line reaches setDrawing exactly as before.
 pub type RenderPath {
   RenderPath(
     points: List(Point),
@@ -17,9 +19,12 @@ pub type RenderPath {
     color: String,
     start: Float,
     end: Float,
-    filled: Bool,
   )
 }
+
+/// Put in front of a color to ask canvas.mjs to fill the revealed portion of the
+/// path as well as stroke it. canvas.mjs strips it before drawing.
+pub const fill_prefix = "fill:"
 
 // ── The canvas (canvas.mjs) ───────────────────────────────────────────────────
 
@@ -66,9 +71,9 @@ pub fn render_path(path: Path, color: String) -> RenderPath {
 }
 
 fn stroke(points: List(Point), path: Path, color: String) -> RenderPath {
-  RenderPath(points, path.thickness, color, path.start, path.end, False)
+  RenderPath(points, path.thickness, color, path.start, path.end)
 }
 
 fn fill(points: List(Point), path: Path, color: String) -> RenderPath {
-  RenderPath(points, path.thickness, color, path.start, path.end, True)
+  RenderPath(points, path.thickness, fill_prefix <> color, path.start, path.end)
 }

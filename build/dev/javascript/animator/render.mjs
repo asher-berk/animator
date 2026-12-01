@@ -28,18 +28,17 @@ import {
 export { reset_clock, set_drawing, set_speed };
 
 export class RenderPath extends $CustomType {
-  constructor(points, thickness, color, start, end, filled) {
+  constructor(points, thickness, color, start, end) {
     super();
     this.points = points;
     this.thickness = thickness;
     this.color = color;
     this.start = start;
     this.end = end;
-    this.filled = filled;
   }
 }
-export const RenderPath$RenderPath = (points, thickness, color, start, end, filled) =>
-  new RenderPath(points, thickness, color, start, end, filled);
+export const RenderPath$RenderPath = (points, thickness, color, start, end) =>
+  new RenderPath(points, thickness, color, start, end);
 export const RenderPath$isRenderPath = (value) => value instanceof RenderPath;
 export const RenderPath$RenderPath$points = (value) => value.points;
 export const RenderPath$RenderPath$0 = (value) => value.points;
@@ -51,29 +50,25 @@ export const RenderPath$RenderPath$start = (value) => value.start;
 export const RenderPath$RenderPath$3 = (value) => value.start;
 export const RenderPath$RenderPath$end = (value) => value.end;
 export const RenderPath$RenderPath$4 = (value) => value.end;
-export const RenderPath$RenderPath$filled = (value) => value.filled;
-export const RenderPath$RenderPath$5 = (value) => value.filled;
+
+/**
+ * Put in front of a color to ask canvas.mjs to fill the revealed portion of the
+ * path as well as stroke it. canvas.mjs strips it before drawing.
+ */
+export const fill_prefix = "fill:";
 
 function fill(points, path, color) {
   return new RenderPath(
     points,
     path.thickness,
-    color,
+    fill_prefix + color,
     path.start,
     path.end,
-    true,
   );
 }
 
 function stroke(points, path, color) {
-  return new RenderPath(
-    points,
-    path.thickness,
-    color,
-    path.start,
-    path.end,
-    false,
-  );
+  return new RenderPath(points, path.thickness, color, path.start, path.end);
 }
 
 export function render_path(path, color) {
